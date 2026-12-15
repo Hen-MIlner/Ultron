@@ -17,10 +17,6 @@ const CMDS: [string, string][] = [
   ['help', 'show commands'],
 ];
 
-const Row = ({ a, b, k }: { a: string; b: string; k?: string }) => (
-  <div className='row'><span className='dim'>{a}</span><span className={k}>{b}</span></div>
-);
-
 // Ambient radar. Decorative only: it shows no data and makes no claims.
 function Radar() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -96,12 +92,12 @@ export default function Page() {
     let dead = false;
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
     (async () => {
-      const boot = ['ULTRON CORE v0.2', 'display ................. ok', 'local sensors ........... probing', 'raspberry pi uplink ..... NO HEARTBEAT', 'threat feed ............. syncing'];
+      const boot = ['ULTRON CORE v0.3', 'display ................. ok', 'local sensors ........... probing', 'raspberry pi uplink ..... NO HEARTBEAT', 'threat feed ............. syncing'];
       for (const b of boot) { if (dead) return; say(b, b.includes('NO HEART') ? 'warn' : 'dim'); await wait(380); }
       const s = await probe();
       loadFeed();
       if (s.auth && !s.ok) { setLocked(true); say('AUTHORISED ACCESS ONLY. ENTER PASSCODE:', 'warn'); }
-      else say('ready. type help, or say hello.', 'ok');
+      else say('ready. try: hello | network | security | live | vision | ai   (press ` for the full list)', 'ok');
       setReady(true);
     })();
     const t = setInterval(() => setClock(new Date().toISOString().slice(11, 19) + ' UTC'), 1000);
@@ -179,51 +175,31 @@ export default function Page() {
     }
   };
 
+  const tt = feed ? feed.items.map((t) => `${t.id} ${t.who} (${t.added})`).join('   ◆   ') + '   ◆   ' : feed === false ? '[OFFLINE] threat feed unreachable   ' : 'syncing threat feed...   ';
+
   return (
     <>
       <Radar />
       <div className='vig' />
       <div className='scan' />
-      <div className='app'>
+      <div className='app' onClick={() => inRef.current?.focus()}>
         <div className='bar'>
           <span><b>ULTRON</b> // COMMAND CORE</span>
           <span className='pulse'>● {sys.ping != null ? 'UPLINK ' + sys.ping + 'ms' : 'UPLINK ...'}</span>
           <span>{clock}</span>
         </div>
-        <div className='mid' onClick={() => inRef.current?.focus()}>
-          <div className='panel side'>
-            <h4>LOCAL SENSORS</h4>
-            <Row a='CORES' b={String(sys.cores ?? 'n/a')} />
-            <Row a='MEMORY' b={sys.mem ? '>= ' + sys.mem + ' GB' : 'n/a'} />
-            <Row a='NET TYPE' b={sys.net ?? 'n/a'} />
-            <Row a='DOWNLINK' b={sys.down != null ? sys.down + ' Mbps' : 'n/a'} />
-            <Row a='RTT' b={sys.rtt != null ? sys.rtt + ' ms' : 'n/a'} />
-            <Row a='BATTERY' b={sys.bat ?? 'n/a'} />
-            <Row a='AI CORE' b={sys.ai ? 'READY' : 'NO KEY'} k={sys.ai ? 'ok' : 'warn'} />
-            <Row a='PI UPLINK' b='OFFLINE' k='warn' />
+        <div className='term'>
+          <div className='out' ref={outRef}>
+            {lines.map((l, i) => <div key={i} className={l.k} style={{ whiteSpace: 'pre-wrap' }}>{l.t}</div>)}
           </div>
-          <div className='panel term'>
-            <div className='out' ref={outRef}>
-              {lines.map((l, i) => <div key={i} className={l.k} style={{ whiteSpace: 'pre-wrap' }}>{l.t}</div>)}
-            </div>
-            <form className='in' onSubmit={(e) => { e.preventDefault(); const v = val; setVal(''); run(v); }}>
-              <span>{locked ? 'KEY' : 'ultron'}<span className='bl'>▌</span></span>
-              <input ref={inRef} value={val} onChange={(e) => setVal(e.target.value)} type={locked ? 'password' : 'text'} autoComplete='off' spellCheck={false} disabled={!ready} />
-            </form>
-          </div>
-          <div className='panel side'>
-            <h4>THREAT FEED // CISA KEV</h4>
-            {feed === null && <div className='dim'>syncing feed...</div>}
-            {feed === false && <div className='warn'>[OFFLINE] feed unreachable</div>}
-            {feed && (
-              <>
-                <div className='ok'>[LIVE] {feed.count} tracked · {String(feed.released).slice(0, 10)}</div>
-                {feed.items.map((t) => (
-                  <div key={t.id} className='thr'><span className='warn'>{t.id}</span> <span className='dim'>{t.added}</span><div>{t.who}</div></div>
-                ))}
-              </>
-            )}
-          </div>
+          <form className='in' onSubmit={(e) => { e.preventDefault(); const v = val; setVal(''); run(v); }}>
+            <span>{locked ? 'KEY' : 'ultron'}<span className='bl'>▌</span></span>
+            <input ref={inRef} value={val} onChange={(e) => setVal(e.target.value)} type={locked ? 'password' : 'text'} autoComplete='off' spellCheck={false} disabled={!ready} />
+          </form>
+        </div>
+        <div className='tick'>
+          <span className='ok'>[LIVE] CISA KEV</span>
+          <div className='tw'><div className='tr'>{tt}{tt}</div></div>
         </div>
         <div className='bar'>
           <span>` or CTRL+C : COMMANDS</span>
