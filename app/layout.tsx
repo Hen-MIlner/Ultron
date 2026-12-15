@@ -1,4 +1,12 @@
-import type { Metadata } from "next";
-import "./globals.css";
-export const metadata: Metadata = { title: "ULTRON | System Command", description: "Personal AI and defensive cybersecurity computing system." };
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="en"><body>{children}</body></html>; }
+import './globals.css';
+import type { ReactNode } from 'react';
+
+export const metadata = { title: 'ULTRON', description: 'Command core', robots: 'noindex, nofollow' };
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang='en'>
+      <body>{children}</body>
+    </html>
+  );
+}
