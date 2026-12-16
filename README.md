@@ -25,3 +25,7 @@ Type commands. Backtick, Esc or Ctrl+C (when no text is selected) opens the comm
 ## NASA Earth Monitoring
 
 The `/earth` dashboard uses the public NASA Earth Observatory Natural Event Tracker (EONET) v3 API. The server route `/api/earth` retrieves open event records with observations in the last 30 days, supports category filtering, and caches upstream responses for five minutes. This is an informational event feed, not an emergency alert service.
+
+## Unified Intelligence Centre
+
+Open the /intelligence route or type intel in the command console. It aggregates USGS earthquakes, Open-Meteo weather, NIST NVD CVEs, abuse.ch URLhaus indicators and GitHub, Vercel and Supabase status feeds. It links to NASA Worldview, Cloudflare Radar, OpenStreetMap, CISA KEV and NASA FIRMS. NASA FIRMS and UptimeRobot account integrations require optional server-side keys configured in Vercel: NASA_FIRMS_MAP_KEY and UPTIMEROBOT_API_KEY. URLhaus entries are defensive indicators only; do not visit listed URLs.

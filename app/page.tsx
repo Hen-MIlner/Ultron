@@ -11,6 +11,7 @@ const CMDS: [string, string][] = [
   ['network', 'real connection readout (this device)'],
   ['security', 'CISA actively-exploited CVE feed'],
   ['earth', 'NASA global natural-event monitoring'],
+  ['intel', 'global intelligence and service monitoring'],
   ['live', 'system snapshot'],
   ['vision', 'camera / vision status'],
   ['ai', 'AI core status'],
@@ -189,7 +190,7 @@ export default function Page() {
       say('[OFFLINE] pi security events: no Pi connected', 'warn');
       return;
     }
-    if (cmd === 'earth') {
+    if (cmd === 'intel') {\n      say('[LIVE] opening intelligence centre...', 'ok');\n      window.location.assign('/intelligence');\n      return;\n    }\n    if (cmd === 'earth') {
       say('[LIVE] opening NASA Earth event monitor...', 'ok');
       window.location.assign('/earth');
       return;
