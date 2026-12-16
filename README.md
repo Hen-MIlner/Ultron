@@ -13,8 +13,9 @@ Standalone AI + defensive cybersecurity command console. Separate from Sentinel.
 
 ## Environment variables (Vercel settings, not in the repo)
 
-- `ANTHROPIC_API_KEY` enables the AI core (`hello`)
-- `ULTRON_PASSCODE` locks the AI core behind a passcode. Set this BEFORE the API key, because the site is public.
+- `ULTRON_PASSCODE` locks the AI core behind a passcode. Set this FIRST, because the site is public.
+- `GROQ_API_KEY` enables the AI core (`hello`). Groq is tried first.
+- `DEEPSEEK_API_KEY` is the fallback if Groq is missing or fails. Either key alone also works.
 
 ## Controls
 
