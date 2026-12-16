@@ -117,7 +117,7 @@ export default function Page() {
       const s = await probe();
       loadFeed();
       if (s.auth && !s.ok) { setLocked(true); say('AUTHORISED ACCESS ONLY. ENTER PASSCODE:', 'warn'); }
-      else say('ready. try: hello | network | security | live | vision | ai   (` = commands, Tab = complete, up/down = history)', 'ok');
+      else say('ready. try: hello | network | security | earth | intel | live | vision | ai   (` = commands, Tab = complete, up/down = history)', 'ok');
       setReady(true);
     })();
     const t = setInterval(() => setClock(new Date().toISOString().slice(11, 19) + ' UTC'), 1000);
