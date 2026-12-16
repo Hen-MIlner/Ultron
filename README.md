@@ -20,3 +20,8 @@ Standalone AI + defensive cybersecurity command console. Separate from Sentinel.
 ## Controls
 
 Type commands. Backtick, Esc or Ctrl+C (when no text is selected) opens the command list.
+
+
+## NASA Earth Monitoring
+
+The `/earth` dashboard uses the public NASA Earth Observatory Natural Event Tracker (EONET) v3 API. The server route `/api/earth` retrieves open event records with observations in the last 30 days, supports category filtering, and caches upstream responses for five minutes. This is an informational event feed, not an emergency alert service.

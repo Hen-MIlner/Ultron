@@ -10,6 +10,7 @@ const CMDS: [string, string][] = [
   ['hello', 'talk to the AI core'],
   ['network', 'real connection readout (this device)'],
   ['security', 'CISA actively-exploited CVE feed'],
+  ['earth', 'NASA global natural-event monitoring'],
   ['live', 'system snapshot'],
   ['vision', 'camera / vision status'],
   ['ai', 'AI core status'],
@@ -186,6 +187,11 @@ export default function Page() {
       j.items.slice(0, 6).forEach((t: Threat) => say(`${t.added} ${t.id} ${t.who}`, 'warn'));
       say('[LIVE] this connection: ' + location.protocol.replace(':', '').toUpperCase());
       say('[OFFLINE] pi security events: no Pi connected', 'warn');
+      return;
+    }
+    if (cmd === 'earth') {
+      say('[LIVE] opening NASA Earth event monitor...', 'ok');
+      window.location.assign('/earth');
       return;
     }
     if (cmd === 'live') {
