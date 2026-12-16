@@ -1,8 +1,8 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as RKE } from 'react';
 
-type L = { t: string; k?: string };
-type Sys = { cores?: number; mem?: number; net?: string; down?: number; rtt?: number; bat?: string; ping?: number; ai?: boolean; auth?: boolean; ok?: boolean };
+type L = { id: number; t: string; k?: string };
+type Sys = { cores?: number; mem?: number; net?: string; down?: number; rtt?: number; bat?: string; ping?: number; ai?: boolean; auth?: boolean; ok?: boolean; providers?: string[] };
 type Threat = { id: string; who: string; name: string; added: string };
 type Feed = { count: number; released: string; items: Threat[] } | null | false;
 
@@ -63,10 +63,28 @@ export default function Page() {
   const [locked, setLocked] = useState(false);
   const [ready, setReady] = useState(false);
   const hist = useRef<{ role: string; content: string }[]>([]);
+  const past = useRef<string[]>([]);
+  const pi = useRef(0);
+  const uid = useRef(0);
   const outRef = useRef<HTMLDivElement>(null);
   const inRef = useRef<HTMLInputElement>(null);
   const pass = useRef('');
-  const say = useCallback((t: string, k?: string) => setLines((p) => [...p, { t, k }]), []);
+
+  const say = useCallback((t: string, k?: string) => {
+    const id = uid.current++;
+    setLines((p) => [...p, { id, t, k }]);
+    return id;
+  }, []);
+
+  // Types text into an existing line, a few characters at a time.
+  const typeInto = useCallback((id: number, text: string, k?: string) => new Promise<void>((res) => {
+    let i = 0;
+    const iv = setInterval(() => {
+      i += 3;
+      setLines((p) => p.map((l) => (l.id === id ? { ...l, t: text.slice(0, i), k } : l)));
+      if (i >= text.length) { clearInterval(iv); res(); }
+    }, 16);
+  }), []);
 
   // Real readouts from this browser + a real latency test against ULTRON's own API.
   const probe = useCallback(async () => {
@@ -78,7 +96,7 @@ export default function Page() {
       const t0 = performance.now();
       const r = await fetch('/api/chat', { cache: 'no-store', headers: { 'x-passcode': pass.current } });
       const j = await r.json();
-      s.ping = Math.round(performance.now() - t0); s.ai = j.ai; s.auth = j.auth; s.ok = j.ok;
+      s.ping = Math.round(performance.now() - t0); s.ai = j.ai; s.auth = j.auth; s.ok = j.ok; s.providers = j.providers;
     } catch {}
     setSys(s);
     return s;
@@ -92,12 +110,12 @@ export default function Page() {
     let dead = false;
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
     (async () => {
-      const boot = ['ULTRON CORE v0.3', 'display ................. ok', 'local sensors ........... probing', 'raspberry pi uplink ..... NO HEARTBEAT', 'threat feed ............. syncing'];
+      const boot = ['ULTRON CORE v0.4', 'display ................. ok', 'local sensors ........... probing', 'raspberry pi uplink ..... NO HEARTBEAT', 'threat feed ............. syncing'];
       for (const b of boot) { if (dead) return; say(b, b.includes('NO HEART') ? 'warn' : 'dim'); await wait(380); }
       const s = await probe();
       loadFeed();
       if (s.auth && !s.ok) { setLocked(true); say('AUTHORISED ACCESS ONLY. ENTER PASSCODE:', 'warn'); }
-      else say('ready. try: hello | network | security | live | vision | ai   (press ` for the full list)', 'ok');
+      else say('ready. try: hello | network | security | live | vision | ai   (` = commands, Tab = complete, up/down = history)', 'ok');
       setReady(true);
     })();
     const t = setInterval(() => setClock(new Date().toISOString().slice(11, 19) + ' UTC'), 1000);
@@ -117,6 +135,22 @@ export default function Page() {
     return () => removeEventListener('keydown', k);
   }, []);
 
+  const onKey = (e: RKE<HTMLInputElement>) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const m = CMDS.find(([a]) => val && a.startsWith(val.toLowerCase()));
+      if (m) setVal(m[0]);
+    } else if (e.key === 'ArrowUp' && !locked) {
+      e.preventDefault();
+      pi.current = Math.max(0, pi.current - 1);
+      setVal(past.current[pi.current] ?? '');
+    } else if (e.key === 'ArrowDown' && !locked) {
+      e.preventDefault();
+      pi.current = Math.min(past.current.length, pi.current + 1);
+      setVal(past.current[pi.current] ?? '');
+    }
+  };
+
   const run = async (raw: string) => {
     const q = raw.trim();
     if (!q) return;
@@ -126,6 +160,8 @@ export default function Page() {
       if (s.ok) { setLocked(false); say('ACCESS GRANTED. type help.', 'ok'); } else say('ACCESS DENIED.', 'warn');
       return;
     }
+    past.current.push(q);
+    pi.current = past.current.length;
     say('> ' + q, 'you');
     const cmd = q.toLowerCase();
     if (cmd === 'clear') return setLines([]);
@@ -162,16 +198,19 @@ export default function Page() {
       return;
     }
     if (cmd === 'vision') return say('[OFFLINE] no camera or model connected. waiting on the Pi.', 'warn');
-    if (cmd === 'ai') { const s = await probe(); return say('[LIVE] ai core ... ' + (s.ai ? 'CONFIGURED' : 'NO KEY SET'), s.ai ? 'ok' : 'warn'); }
+    if (cmd === 'ai') {
+      const s = await probe();
+      return say('[LIVE] ai core ... ' + (s.ai ? 'ONLINE via ' + (s.providers || []).join(' > ') : 'NO KEY SET'), s.ai ? 'ok' : 'warn');
+    }
     hist.current.push({ role: 'user', content: q });
-    say('...', 'dim');
+    const id = say('...', 'dim');
     try {
       const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json', 'x-passcode': pass.current }, body: JSON.stringify({ messages: hist.current }) });
       const j = await r.json();
       hist.current.push({ role: 'assistant', content: j.text });
-      setLines((p) => [...p.slice(0, -1), { t: j.text, k: 'ok' }]);
+      await typeInto(id, j.text, 'ok');
     } catch {
-      setLines((p) => [...p.slice(0, -1), { t: 'AI core unreachable.', k: 'warn' }]);
+      await typeInto(id, 'AI core unreachable.', 'warn');
     }
   };
 
@@ -190,11 +229,11 @@ export default function Page() {
         </div>
         <div className='term'>
           <div className='out' ref={outRef}>
-            {lines.map((l, i) => <div key={i} className={l.k} style={{ whiteSpace: 'pre-wrap' }}>{l.t}</div>)}
+            {lines.map((l) => <div key={l.id} className={l.k} style={{ whiteSpace: 'pre-wrap' }}>{l.t}</div>)}
           </div>
           <form className='in' onSubmit={(e) => { e.preventDefault(); const v = val; setVal(''); run(v); }}>
             <span>{locked ? 'KEY' : 'ultron'}<span className='bl'>▌</span></span>
-            <input ref={inRef} value={val} onChange={(e) => setVal(e.target.value)} type={locked ? 'password' : 'text'} autoComplete='off' spellCheck={false} disabled={!ready} />
+            <input ref={inRef} value={val} onChange={(e) => setVal(e.target.value)} onKeyDown={onKey} type={locked ? 'password' : 'text'} autoComplete='off' spellCheck={false} disabled={!ready} />
           </form>
         </div>
         <div className='tick'>
