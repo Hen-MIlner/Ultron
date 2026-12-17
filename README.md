@@ -29,3 +29,7 @@ The `/earth` dashboard uses the public NASA Earth Observatory Natural Event Trac
 ## Unified Intelligence Centre
 
 Open the /intelligence route or type intel in the command console. It aggregates USGS earthquakes, Open-Meteo weather, NIST NVD CVEs, abuse.ch URLhaus indicators and GitHub, Vercel and Supabase status feeds. It links to NASA Worldview, Cloudflare Radar, OpenStreetMap, CISA KEV and NASA FIRMS. NASA FIRMS and UptimeRobot account integrations require optional server-side keys configured in Vercel: NASA_FIRMS_MAP_KEY and UPTIMEROBOT_API_KEY. URLhaus entries are defensive indicators only; do not visit listed URLs.
+
+## API key registry
+
+See [docs/API_KEYS.md](docs/API_KEYS.md) for the central list of API registration links, environment variable names, purposes, and credential-handling rules. Never commit actual API keys or tokens.
