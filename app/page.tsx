@@ -187,8 +187,8 @@ export default function Page() {
       say('Switch with: mode <name>  |  Example: mode cyber', 'dim');
       return;
     }
-    if (/^mode\\s+/.test(cmd)) {
-      const requested = cmd.replace(/^mode\\s+/, '').trim();
+    if (/^mode\s+/.test(cmd)) {
+      const requested = cmd.replace(/^mode\s+/, '').trim();
       const aliases: Record<string, ModeId> = { operations: 'command', general: 'command', security: 'cyber', cybersecurity: 'cyber', nasa: 'earth', world: 'earth', intelligence: 'intel', monitoring: 'system', diagnostics: 'system' };
       const byNumber = Number(requested);
       const selected = Number.isInteger(byNumber) && byNumber >= 1 && byNumber <= MODES.length
@@ -269,7 +269,7 @@ export default function Page() {
     }
   };
 
-  const tt = feed ? feed.items.map((t) => `${t.id} ${t.who} (${t.added})`).join('   â   ') + '   â   ' : feed === false ? '[OFFLINE] threat feed unreachable   ' : 'syncing threat feed...   ';
+  const tt = feed ? feed.items.map((t) => `${t.id} ${t.who} (${t.added})`).join('   Ã¢ÂÂ   ') + '   Ã¢ÂÂ   ' : feed === false ? '[OFFLINE] threat feed unreachable   ' : 'syncing threat feed...   ';
 
   return (
     <>
@@ -279,7 +279,7 @@ export default function Page() {
       <div className='app' onClick={() => inRef.current?.focus()}>
         <div className='bar'>
           <span><b>ULTRON</b> // {MODES.find((m) => m.id === activeMode)?.label} MODE</span>
-          <span className='pulse'>â {sys.ping != null ? 'UPLINK ' + sys.ping + 'ms' : 'UPLINK ...'}</span>
+          <span className='pulse'>Ã¢ÂÂ {sys.ping != null ? 'UPLINK ' + sys.ping + 'ms' : 'UPLINK ...'}</span>
           <span>{clock}</span>
         </div>
         <nav className='mode-strip' aria-label='ULTRON operating modes'>
@@ -296,7 +296,7 @@ export default function Page() {
             {lines.map((l) => <div key={l.id} className={l.k} style={{ whiteSpace: 'pre-wrap' }}>{l.t}</div>)}
           </div>
           <form className='in' onSubmit={(e) => { e.preventDefault(); const v = val; setVal(''); run(v); }}>
-            <span>{locked ? 'KEY' : 'ultron'}<span className='bl'>â</span></span>
+            <span>{locked ? 'KEY' : 'ultron'}<span className='bl'>Ã¢ÂÂ</span></span>
             <input ref={inRef} value={val} onChange={(e) => setVal(e.target.value)} onKeyDown={onKey} type={locked ? 'password' : 'text'} autoComplete='off' spellCheck={false} disabled={!ready} />
           </form>
         </div>
