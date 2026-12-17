@@ -6,7 +6,18 @@ type Sys = { cores?: number; mem?: number; net?: string; down?: number; rtt?: nu
 type Threat = { id: string; who: string; name: string; added: string };
 type Feed = { count: number; released: string; items: Threat[] } | null | false;
 
+const MODES = [
+  { id: 'command', label: 'COMMAND', detail: 'General ULTRON command console' },
+  { id: 'cyber', label: 'CYBER', detail: 'Defensive cybersecurity and vulnerability intelligence' },
+  { id: 'earth', label: 'EARTH', detail: 'NASA natural events and Earth observation' },
+  { id: 'intel', label: 'INTELLIGENCE', detail: 'Aggregated global data and service monitoring' },
+  { id: 'system', label: 'SYSTEM', detail: 'Device diagnostics and Raspberry Pi connection status' },
+  { id: 'vision', label: 'VISION', detail: 'Camera and image-analysis connection status' },
+] as const;
+type ModeId = typeof MODES[number]['id'];
+
 const CMDS: [string, string][] = [
+  ['mode', 'list or switch operating modes'],
   ['hello', 'talk to the AI core'],
   ['network', 'real connection readout (this device)'],
   ['security', 'CISA actively-exploited CVE feed'],
@@ -62,6 +73,7 @@ export default function Page() {
   const [feed, setFeed] = useState<Feed>(null);
   const [clock, setClock] = useState('');
   const [ov, setOv] = useState(false);
+  const [activeMode, setActiveMode] = useState<ModeId>('command');
   const [locked, setLocked] = useState(false);
   const [ready, setReady] = useState(false);
   const hist = useRef<{ role: string; content: string }[]>([]);
@@ -166,6 +178,37 @@ export default function Page() {
     pi.current = past.current.length;
     say('> ' + q, 'you');
     const cmd = q.toLowerCase();
+    if (cmd === 'mode' || cmd === 'modes') {
+      say('AVAILABLE OPERATING MODES', 'ok');
+      MODES.forEach((m, index) => {
+        const current = m.id === activeMode ? '  [ACTIVE]' : '';
+        say(`${index + 1}. ${m.label.padEnd(14)} ${m.detail}${current}`, m.id === activeMode ? 'ok' : 'dim');
+      });
+      say('Switch with: mode <name>  |  Example: mode cyber', 'dim');
+      return;
+    }
+    if (cmd.startsWith('mode ')) {
+      const requested = cmd.slice(5).trim();
+      const aliases: Record<string, ModeId> = { operations: 'command', general: 'command', security: 'cyber', cybersecurity: 'cyber', nasa: 'earth', world: 'earth', intelligence: 'intel', monitoring: 'system', diagnostics: 'system' };
+      const byNumber = Number(requested);
+      const selected = Number.isInteger(byNumber) && byNumber >= 1 && byNumber <= MODES.length
+        ? MODES[byNumber - 1]
+        : MODES.find((m) => m.id === (aliases[requested] || requested));
+      if (!selected) {
+        say('Unknown mode: ' + requested, 'warn');
+        say('Type mode to see the available modes.', 'dim');
+        return;
+      }
+      setActiveMode(selected.id);
+      say('OPERATING MODE: ' + selected.label, 'ok');
+      say(selected.detail, 'dim');
+      if (selected.id === 'earth') say('Available command: earth', 'dim');
+      if (selected.id === 'cyber') say('Available command: security', 'dim');
+      if (selected.id === 'intel') say('Available command: intel', 'dim');
+      if (selected.id === 'system') say('Available commands: network | live | ai', 'dim');
+      if (selected.id === 'vision') say('Vision hardware is not connected yet.', 'warn');
+      return;
+    }
     if (cmd === 'clear') return setLines([]);
     if (cmd === 'help') { CMDS.forEach(([a, b]) => say(a.padEnd(10) + b, 'dim')); return; }
     if (cmd === 'network') {
@@ -235,7 +278,7 @@ export default function Page() {
       <div className='scan' />
       <div className='app' onClick={() => inRef.current?.focus()}>
         <div className='bar'>
-          <span><b>ULTRON</b> // COMMAND CORE</span>
+          <span><b>ULTRON</b> // {MODES.find((m) => m.id === activeMode)?.label} MODE</span>
           <span className='pulse'>● {sys.ping != null ? 'UPLINK ' + sys.ping + 'ms' : 'UPLINK ...'}</span>
           <span>{clock}</span>
         </div>
