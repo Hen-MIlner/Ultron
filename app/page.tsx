@@ -178,7 +178,7 @@ export default function Page() {
     pi.current = past.current.length;
     say('> ' + q, 'you');
     const cmd = q.toLowerCase();
-    if (cmd === 'mode' || cmd === 'modes') {
+    if (/^modes?$/.test(cmd)) {
       say('AVAILABLE OPERATING MODES', 'ok');
       MODES.forEach((m, index) => {
         const current = m.id === activeMode ? '  [ACTIVE]' : '';
@@ -187,8 +187,8 @@ export default function Page() {
       say('Switch with: mode <name>  |  Example: mode cyber', 'dim');
       return;
     }
-    if (cmd.startsWith('mode ')) {
-      const requested = cmd.slice(5).trim();
+    if (/^mode\\s+/.test(cmd)) {
+      const requested = cmd.replace(/^mode\\s+/, '').trim();
       const aliases: Record<string, ModeId> = { operations: 'command', general: 'command', security: 'cyber', cybersecurity: 'cyber', nasa: 'earth', world: 'earth', intelligence: 'intel', monitoring: 'system', diagnostics: 'system' };
       const byNumber = Number(requested);
       const selected = Number.isInteger(byNumber) && byNumber >= 1 && byNumber <= MODES.length
@@ -269,7 +269,7 @@ export default function Page() {
     }
   };
 
-  const tt = feed ? feed.items.map((t) => `${t.id} ${t.who} (${t.added})`).join('   ◆   ') + '   ◆   ' : feed === false ? '[OFFLINE] threat feed unreachable   ' : 'syncing threat feed...   ';
+  const tt = feed ? feed.items.map((t) => `${t.id} ${t.who} (${t.added})`).join('   â   ') + '   â   ' : feed === false ? '[OFFLINE] threat feed unreachable   ' : 'syncing threat feed...   ';
 
   return (
     <>
@@ -279,15 +279,24 @@ export default function Page() {
       <div className='app' onClick={() => inRef.current?.focus()}>
         <div className='bar'>
           <span><b>ULTRON</b> // {MODES.find((m) => m.id === activeMode)?.label} MODE</span>
-          <span className='pulse'>● {sys.ping != null ? 'UPLINK ' + sys.ping + 'ms' : 'UPLINK ...'}</span>
+          <span className='pulse'>â {sys.ping != null ? 'UPLINK ' + sys.ping + 'ms' : 'UPLINK ...'}</span>
           <span>{clock}</span>
         </div>
+        <nav className='mode-strip' aria-label='ULTRON operating modes'>
+          {MODES.map((mode) => (
+            <button key={mode.id} type='button' className={activeMode === mode.id ? 'mode-chip active' : 'mode-chip'}
+              aria-pressed={activeMode === mode.id}
+              onClick={() => { setActiveMode(mode.id); say('OPERATING MODE: ' + mode.label, 'ok'); say(mode.detail, 'dim'); inRef.current?.focus(); }}>
+              {mode.label}
+            </button>
+          ))}
+        </nav>
         <div className='term'>
           <div className='out' ref={outRef}>
             {lines.map((l) => <div key={l.id} className={l.k} style={{ whiteSpace: 'pre-wrap' }}>{l.t}</div>)}
           </div>
           <form className='in' onSubmit={(e) => { e.preventDefault(); const v = val; setVal(''); run(v); }}>
-            <span>{locked ? 'KEY' : 'ultron'}<span className='bl'>▌</span></span>
+            <span>{locked ? 'KEY' : 'ultron'}<span className='bl'>â</span></span>
             <input ref={inRef} value={val} onChange={(e) => setVal(e.target.value)} onKeyDown={onKey} type={locked ? 'password' : 'text'} autoComplete='off' spellCheck={false} disabled={!ready} />
           </form>
         </div>
