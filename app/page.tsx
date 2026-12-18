@@ -7,12 +7,10 @@ type Threat = { id: string; who: string; name: string; added: string };
 type Feed = { count: number; released: string; items: Threat[] } | null | false;
 
 const MODES = [
-  { id: 'command', label: 'COMMAND', detail: 'General ULTRON command console' },
-  { id: 'cyber', label: 'CYBER', detail: 'Defensive cybersecurity and vulnerability intelligence' },
-  { id: 'earth', label: 'EARTH', detail: 'NASA natural events and Earth observation' },
-  { id: 'intel', label: 'INTELLIGENCE', detail: 'Aggregated global data and service monitoring' },
-  { id: 'system', label: 'SYSTEM', detail: 'Device diagnostics and Raspberry Pi connection status' },
-  { id: 'vision', label: 'VISION', detail: 'Camera and image-analysis connection status' },
+  { id: 'nasa', label: 'NASA', detail: 'NASA natural events and Earth observation' },
+  { id: 'cyber', label: 'CYBERSECURITY', detail: 'Defensive cybersecurity and vulnerability intelligence' },
+  { id: 'ai', label: 'AI-POWERED', detail: 'Conversational AI core — chat straight into the terminal' },
+  { id: 'monitor', label: 'MONITOR ALL', detail: 'Everything at once — intel, security, Earth and system status' },
 ] as const;
 type ModeId = typeof MODES[number]['id'];
 
@@ -73,7 +71,7 @@ export default function Page() {
   const [feed, setFeed] = useState<Feed>(null);
   const [clock, setClock] = useState('');
   const [ov, setOv] = useState(false);
-  const [activeMode, setActiveMode] = useState<ModeId>('command');
+  const [activeMode, setActiveMode] = useState<ModeId>('monitor');
   const [locked, setLocked] = useState(false);
   const [ready, setReady] = useState(false);
   const hist = useRef<{ role: string; content: string }[]>([]);
@@ -129,7 +127,7 @@ export default function Page() {
       const s = await probe();
       loadFeed();
       if (s.auth && !s.ok) { setLocked(true); say('AUTHORISED ACCESS ONLY. ENTER PASSCODE:', 'warn'); }
-      else say('ready. try: hello | network | security | earth | intel | live | vision | ai   (` = commands, Tab = complete, up/down = history)', 'ok');
+      else say('ready. try: hello | network | security | earth | intel | live | vision | ai | mode   (` = commands, Tab = complete, up/down = history)', 'ok');
       setReady(true);
     })();
     const t = setInterval(() => setClock(new Date().toISOString().slice(11, 19) + ' UTC'), 1000);
@@ -189,7 +187,7 @@ export default function Page() {
     }
     if (/^mode\s+/.test(cmd)) {
       const requested = cmd.replace(/^mode\s+/, '').trim();
-      const aliases: Record<string, ModeId> = { operations: 'command', general: 'command', security: 'cyber', cybersecurity: 'cyber', nasa: 'earth', world: 'earth', intelligence: 'intel', monitoring: 'system', diagnostics: 'system' };
+      const aliases: Record<string, ModeId> = { earth: 'nasa', world: 'nasa', security: 'cyber', cybersecurity: 'cyber', ai_powered: 'ai', aipowered: 'ai', 'ai-powered': 'ai', command: 'monitor', general: 'monitor', system: 'monitor', monitoring: 'monitor', all: 'monitor' };
       const byNumber = Number(requested);
       const selected = Number.isInteger(byNumber) && byNumber >= 1 && byNumber <= MODES.length
         ? MODES[byNumber - 1]
@@ -202,11 +200,10 @@ export default function Page() {
       setActiveMode(selected.id);
       say('OPERATING MODE: ' + selected.label, 'ok');
       say(selected.detail, 'dim');
-      if (selected.id === 'earth') say('Available command: earth', 'dim');
+      if (selected.id === 'nasa') say('Available command: earth', 'dim');
       if (selected.id === 'cyber') say('Available command: security', 'dim');
-      if (selected.id === 'intel') say('Available command: intel', 'dim');
-      if (selected.id === 'system') say('Available commands: network | live | ai', 'dim');
-      if (selected.id === 'vision') say('Vision hardware is not connected yet.', 'warn');
+      if (selected.id === 'ai') say('Available command: hello (or just type a message)', 'dim');
+      if (selected.id === 'monitor') say('Available commands: intel | network | live | ai', 'dim');
       return;
     }
     if (cmd === 'clear') return setLines([]);
@@ -269,7 +266,7 @@ export default function Page() {
     }
   };
 
-  const tt = feed ? feed.items.map((t) => `${t.id} ${t.who} (${t.added})`).join('   Ã¢ÂÂ   ') + '   Ã¢ÂÂ   ' : feed === false ? '[OFFLINE] threat feed unreachable   ' : 'syncing threat feed...   ';
+  const tt = feed ? feed.items.map((t) => `${t.id} ${t.who} (${t.added})`).join('   ◆   ') + '   ◆   ' : feed === false ? '[OFFLINE] threat feed unreachable   ' : 'syncing threat feed...   ';
 
   return (
     <>
@@ -279,7 +276,7 @@ export default function Page() {
       <div className='app' onClick={() => inRef.current?.focus()}>
         <div className='bar'>
           <span><b>ULTRON</b> // {MODES.find((m) => m.id === activeMode)?.label} MODE</span>
-          <span className='pulse'>Ã¢ÂÂ {sys.ping != null ? 'UPLINK ' + sys.ping + 'ms' : 'UPLINK ...'}</span>
+          <span className='pulse'>● {sys.ping != null ? 'UPLINK ' + sys.ping + 'ms' : 'UPLINK ...'}</span>
           <span>{clock}</span>
         </div>
         <nav className='mode-strip' aria-label='ULTRON operating modes'>
@@ -296,7 +293,7 @@ export default function Page() {
             {lines.map((l) => <div key={l.id} className={l.k} style={{ whiteSpace: 'pre-wrap' }}>{l.t}</div>)}
           </div>
           <form className='in' onSubmit={(e) => { e.preventDefault(); const v = val; setVal(''); run(v); }}>
-            <span>{locked ? 'KEY' : 'ultron'}<span className='bl'>Ã¢ÂÂ</span></span>
+            <span>{locked ? 'KEY' : 'ultron'}<span className='bl'>▌</span></span>
             <input ref={inRef} value={val} onChange={(e) => setVal(e.target.value)} onKeyDown={onKey} type={locked ? 'password' : 'text'} autoComplete='off' spellCheck={false} disabled={!ready} />
           </form>
         </div>
